@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur de Coût Salarial — Prise de Commande</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,300&family=Outfit:wght@300;400;600;800;900&family=Playfair+Display:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B0F1A;
+    --surface: #131829;
+    --surface-hover: #1A2035;
+    --border: rgba(255,255,255,0.06);
+    --accent: #F97316;
+    --accent-glow: rgba(249,115,22,0.25);
+    --accent-soft: rgba(249,115,22,0.08);
+    --green: #22C55E;
+    --green-glow: rgba(34,197,94,0.2);
+    --text: #F1F5F9;
+    --text-muted: #64748B;
+    --text-dim: #475569;
+    --radius: 16px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ambient background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%; left: -20%;
+    width: 80vw; height: 80vw;
+    background: radial-gradient(circle, rgba(249,115,22,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%; right: -10%;
+    width: 60vw; height: 60vw;
+    background: radial-gradient(circle, rgba(34,197,94,0.03) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 40px 24px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(249,115,22,0.15);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.4; transform:scale(0.7); }
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-weight: 800;
+    font-size: clamp(28px, 5vw, 44px);
+    line-height: 1.15;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 16px;
+    font-weight: 300;
+    max-width: 520px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 36px;
+    margin-bottom: 24px;
+    transition: border-color 0.3s;
+  }
+  .card:hover {
+    border-color: rgba(255,255,255,0.1);
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .card-title .icon.orange { background: var(--accent-soft); }
+  .card-title .icon.green { background: rgba(34,197,94,0.08); }
+
+  /* Input grid */
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .input-grid-3 {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  @media(max-width:560px) {
+    .input-grid, .input-grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .input-wrap input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s;
+    -moz-appearance: textfield;
+  }
+  .input-wrap input::-webkit-outer-spin-button,
+  .input-wrap input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .input-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .input-wrap .unit {
+    position: absolute;
+    right: 16px;
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 500;
+    pointer-events: none;
+  }
+
+  /* Info bar */
+  .info-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(249,115,22,0.04);
+    border: 1px solid rgba(249,115,22,0.08);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-top: 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .info-bar svg {
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  /* Results */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  @media(max-width:640px) {
+    .results-grid { grid-template-columns: 1fr; }
+  }
+
+  .metric {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    transition: transform 0.2s, border-color 0.3s;
+  }
+  .metric:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255,255,255,0.1);
+  }
+  .metric .value {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+    transition: color 0.3s;
+  }
+  .metric .label {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+  }
+
+  /* Big result */
+  .big-result {
+    background: linear-gradient(135deg, rgba(249,115,22,0.08) 0%, rgba(249,115,22,0.02) 100%);
+    border: 1px solid rgba(249,115,22,0.15);
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .big-result::before {
+    content:'';
+    position:absolute;
+    top:-50%; left:-50%;
+    width:200%; height:200%;
+    background: radial-gradient(circle at 50% 80%, rgba(249,115,22,0.06) 0%, transparent 50%);
+    pointer-events:none;
+  }
+  .big-result .label {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .big-result .amount {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 6vw, 52px);
+    font-weight: 800;
+    color: var(--accent);
+    position: relative;
+    line-height: 1.2;
+  }
+  .big-result .amount span {
+    font-size: 0.6em;
+    opacity: 0.7;
+  }
+  .big-result .detail {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 8px;
+    position: relative;
+  }
+
+  /* Breakdown */
+  .breakdown {
+    margin-top: 28px;
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+  }
+  .breakdown-title {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    font-size: 14px;
+  }
+  .breakdown-row .key {
+    color: var(--text-muted);
+  }
+  .breakdown-row .val {
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .breakdown-row.highlight {
+    background: rgba(34,197,94,0.04);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 4px -14px;
+  }
+  .breakdown-row.highlight .key {
+    color: var(--green);
+    font-weight: 600;
+  }
+  .breakdown-row.highlight .val {
+    color: var(--green);
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  /* Lost Revenue Card */
+  .lost-card {
+    background: linear-gradient(135deg, rgba(239,68,68,0.06) 0%, rgba(239,68,68,0.01) 100%);
+    border: 1px solid rgba(239,68,68,0.12);
+    border-radius: var(--radius);
+    padding: 36px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.5s ease-out 0.3s both;
+  }
+  .lost-card .card-title .icon { background: rgba(239,68,68,0.08); }
+
+  .lost-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: rgba(239,68,68,0.06);
+    border: 1px solid rgba(239,68,68,0.1);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+  }
+  .lost-alert-icon {
+    flex-shrink: 0;
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(239,68,68,0.12);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .lost-alert-text {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .lost-alert-text strong {
+    color: #EF4444;
+    font-weight: 700;
+  }
+
+  .lost-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media(max-width:560px) {
+    .lost-stats { grid-template-columns: 1fr; }
+  }
+
+  .lost-metric {
+    background: var(--bg);
+    border: 1px solid rgba(239,68,68,0.08);
+    border-radius: 14px;
+    padding: 24px;
+    text-align: center;
+  }
+  .lost-metric .value {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: #EF4444;
+    margin-bottom: 4px;
+  }
+  .lost-metric .label {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .lost-metric.annual {
+    border-color: rgba(239,68,68,0.15);
+    background: rgba(239,68,68,0.03);
+  }
+  .lost-metric.annual .value {
+    font-size: 36px;
+    font-weight: 800;
+  }
+
+  /* Brand */
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .brand-logo {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 900;
+    font-size: clamp(32px, 5vw, 42px);
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    text-transform: uppercase;
+    position: relative;
+    line-height: 1;
+  }
+  .brand-logo .eli {
+    position: relative;
+    display: inline-block;
+  }
+  .brand-logo .solution {
+    display: inline-block;
+    font-weight: 400;
+    opacity: 0.65;
+    margin-left: 2px;
+  }
+  .brand-divider {
+    width: 1px;
+    height: 28px;
+    background: rgba(249,115,22,0.3);
+  }
+  .brand-tagline {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+
+  /* Upsell Card */
+  .upsell-card {
+    background: linear-gradient(135deg, rgba(34,197,94,0.06) 0%, rgba(34,197,94,0.01) 100%);
+    border: 1px solid rgba(34,197,94,0.12);
+    border-radius: var(--radius);
+    padding: 36px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.5s ease-out 0.35s both;
+  }
+  .upsell-card .card-title .icon { background: rgba(34,197,94,0.08); }
+
+  .upsell-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: rgba(34,197,94,0.06);
+    border: 1px solid rgba(34,197,94,0.1);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+  }
+  .upsell-alert-icon {
+    flex-shrink: 0;
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: rgba(34,197,94,0.12);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .upsell-alert-text {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .upsell-alert-text strong {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .upsell-alert-text .eli-name {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .upsell-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media(max-width:560px) {
+    .upsell-stats { grid-template-columns: 1fr; }
+  }
+
+  .upsell-metric {
+    background: var(--bg);
+    border: 1px solid rgba(34,197,94,0.08);
+    border-radius: 14px;
+    padding: 24px;
+    text-align: center;
+  }
+  .upsell-metric .value {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 4px;
+  }
+  .upsell-metric .label {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .upsell-metric.annual {
+    border-color: rgba(34,197,94,0.15);
+    background: rgba(34,197,94,0.03);
+  }
+  .upsell-metric.annual .value {
+    font-size: 36px;
+    font-weight: 800;
+  }
+
+  /* Green phone CTA */
+  .phone-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(34,197,94,0.06);
+    border: 1px solid rgba(34,197,94,0.15);
+    border-radius: 100px;
+    padding: 10px 22px 10px 16px;
+    margin-top: 20px;
+    text-decoration: none;
+    transition: background 0.25s, border-color 0.25s, transform 0.2s;
+    cursor: pointer;
+  }
+  .phone-cta:hover {
+    background: rgba(34,197,94,0.12);
+    border-color: rgba(34,197,94,0.3);
+    transform: translateY(-1px);
+  }
+  .phone-cta .phone-icon {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--green);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+    animation: phone-ring 2.5s ease-in-out infinite;
+  }
+  @keyframes phone-ring {
+    0%,100% { transform: rotate(0deg); }
+    5% { transform: rotate(12deg); }
+    10% { transform: rotate(-12deg); }
+    15% { transform: rotate(8deg); }
+    20% { transform: rotate(-8deg); }
+    25% { transform: rotate(0deg); }
+  }
+  .phone-cta .phone-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    line-height: 1.2;
+  }
+  .phone-cta .phone-number {
+    font-family: 'Outfit', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(16px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .card { animation: fadeUp 0.5s ease-out both; }
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .card:nth-child(3) { animation-delay: 0.2s; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header" style="animation: fadeUp 0.4s ease-out both;">
+    <div class="brand">
+      <div class="brand-logo"><span class="eli">ELI</span><span class="solution"> SOLUTION</span></div>
+      <div class="brand-divider"></div>
+      <div class="brand-tagline">Prise de commande<br>automatisée par IA</div>
+    </div>
+    <div class="badge">Simulateur</div>
+    <h1>Combien vous coûte la prise<br>de commande téléphonique ?</h1>
+    <p class="subtitle">Estimez le coût salarial réel consacré à la prise de commande par téléphone dans votre établissement.</p>
+    <a href="tel:0805388424" class="phone-cta">
+      <div class="phone-icon">📞</div>
+      <div>
+        <div class="phone-label">Numéro vert — Appel gratuit</div>
+        <div class="phone-number">0805 388 424</div>
+      </div>
+    </a>
+  </div>
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="card-title">
+      <div class="icon orange">📞</div>
+      Vos données d'activité
+    </div>
+    <div class="input-grid input-grid-3">
+      <div class="field">
+        <label>Commandes par jour (moyenne)</label>
+        <div class="input-wrap">
+          <input type="number" id="ordersPerDay" value="40" min="1" max="999">
+          <span class="unit">cmd/jour</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Jours d'ouverture par mois</label>
+        <div class="input-wrap">
+          <input type="number" id="daysPerMonth" value="26" min="1" max="31">
+          <span class="unit">jours/mois</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Panier moyen par commande</label>
+        <div class="input-wrap">
+          <input type="number" id="avgBasket" value="25" min="1" max="999" step="0.5">
+          <span class="unit">€/cmd</span>
+        </div>
+      </div>
+    </div>
+    <div class="info-bar">
+      <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      Simulation basée sur <strong style="color:var(--accent);margin:0 4px;">1 min 30 s</strong> de temps moyen par prise de commande téléphonique.
+    </div>
+  </div>
+
+  <!-- RESULTS CARD -->
+  <div class="card">
+    <div class="card-title">
+      <div class="icon green">📊</div>
+      Résultats de la simulation
+    </div>
+
+    <div class="results-grid">
+      <div class="metric">
+        <div class="value" id="totalOrders">—</div>
+        <div class="label">Commandes / mois</div>
+      </div>
+      <div class="metric">
+        <div class="value" id="totalMinutes">—</div>
+        <div class="label">Minutes / mois</div>
+      </div>
+      <div class="metric">
+        <div class="value" id="totalHours">—</div>
+        <div class="label">Heures / mois</div>
+      </div>
+    </div>
+
+    <div class="big-result">
+      <div class="label">Coût salarial mensuel estimé</div>
+      <div class="amount" id="monthlyCost">—</div>
+      <div class="detail" id="costDetail"></div>
+    </div>
+
+    <div class="breakdown">
+      <div class="breakdown-title">Détail du calcul</div>
+      <div class="breakdown-row">
+        <span class="key">Taux horaire brut (Conv. Restauration Rapide)</span>
+        <span class="val" id="brut">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="key">Charges patronales (~47%)</span>
+        <span class="val" id="charges">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="key">Majoration congés payés (+10%)</span>
+        <span class="val" id="conges">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="key">Coût chargé total / heure</span>
+        <span class="val" id="coutHeure">—</span>
+      </div>
+      <div class="breakdown-row highlight">
+        <span class="key">💰 Coût annuel estimé</span>
+        <span class="val" id="annualCost">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOST REVENUE CARD -->
+  <div class="lost-card">
+    <div class="card-title">
+      <div class="icon">⚠️</div>
+      Chiffre d'affaires perdu
+    </div>
+
+    <div class="lost-alert">
+      <div class="lost-alert-icon">📵</div>
+      <div class="lost-alert-text">
+        En moyenne, <strong>15% des appels</strong> n'aboutissent pas (répondeur, ligne occupée, impossibilité de décrocher en rush). Ce sont des commandes définitivement perdues.
+      </div>
+    </div>
+
+    <div class="lost-stats">
+      <div class="lost-metric">
+        <div class="value" id="lostOrders">—</div>
+        <div class="label">Commandes perdues / mois</div>
+      </div>
+      <div class="lost-metric">
+        <div class="value" id="lostRevMonth">—</div>
+        <div class="label">C.A. perdu / mois</div>
+      </div>
+    </div>
+    <div class="lost-stats" style="margin-top:16px;">
+      <div class="lost-metric annual" style="grid-column: 1 / -1;">
+        <div class="value" id="lostRevYear">—</div>
+        <div class="label">Chiffre d'affaires perdu par an</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPSELL CARD -->
+  <div class="upsell-card">
+    <div class="card-title">
+      <div class="icon">🚀</div>
+      Vente additionnelle avec <span class="eli-name" style="font-family:'Outfit',sans-serif;font-weight:800;color:var(--accent);margin-left:4px;">ELI</span>
+    </div>
+
+    <div class="upsell-alert">
+      <div class="upsell-alert-icon">🤖</div>
+      <div class="upsell-alert-text">
+        <span class="eli-name">ELI</span>, votre agent IA, propose <strong>systématiquement</strong> un dessert et un passage en formule menu à chaque commande. Résultat : une augmentation estimée de <strong>+5% du chiffre d'affaires</strong> sur l'ensemble de vos commandes.
+      </div>
+    </div>
+
+    <div class="upsell-stats">
+      <div class="upsell-metric">
+        <div class="value" id="upsellMonth">—</div>
+        <div class="label">C.A. additionnel / mois</div>
+      </div>
+      <div class="upsell-metric">
+        <div class="value" id="upsellPerOrder">—</div>
+        <div class="label">Gain moyen / commande</div>
+      </div>
+    </div>
+    <div class="upsell-stats" style="margin-top:16px;">
+      <div class="upsell-metric annual" style="grid-column: 1 / -1;">
+        <div class="value" id="upsellYear">—</div>
+        <div class="label">Chiffre d'affaires additionnel généré par an grâce à ELI</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Estimation indicative basée sur la Convention Collective de la Restauration Rapide (IDCC 1501) — taux horaire brut Niveau II (12,50 €) + charges patronales (≈47%) + congés payés (+10%).<br>
+    Les coûts réels peuvent varier selon l'ancienneté, les primes et les avantages en nature (repas).
+  </div>
+
+</div>
+
+<script>
+  // --- CONSTANTS (France 2025 – Convention Restauration Rapide IDCC 1501) ---
+  const SMIC_BRUT_HORAIRE = 12.50;          // Niveau II échelon B (employé polyvalent)
+  const CHARGES_PATRONALES_RATE = 0.47;      // ~47% charges patronales (mutuelle + prévoyance resto)
+  const CONGES_PAYES_RATE = 0.10;            // +10% congés payés
+  const TIME_PER_ORDER_MINUTES = 1.5;        // 1min30s par commande
+
+  // Coût chargé total / heure
+  const COUT_BRUT = SMIC_BRUT_HORAIRE;
+  const COUT_CHARGES = COUT_BRUT * CHARGES_PATRONALES_RATE;
+  const SOUS_TOTAL = COUT_BRUT + COUT_CHARGES;
+  const COUT_CONGES = SOUS_TOTAL * CONGES_PAYES_RATE;
+  const COUT_TOTAL_HEURE = SOUS_TOTAL + COUT_CONGES;
+
+  // --- DOM refs ---
+  const ordersInput = document.getElementById('ordersPerDay');
+  const daysInput = document.getElementById('daysPerMonth');
+  const basketInput = document.getElementById('avgBasket');
+
+  const LOST_RATE = 0.15; // 15% de commandes perdues
+  const UPSELL_RATE = 0.05; // +5% de vente additionnelle grâce à ELI
+
+  function fmt(n, decimals = 0) {
+    return n.toLocaleString('fr-FR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  }
+
+  function calculate() {
+    const orders = Math.max(1, parseInt(ordersInput.value) || 0);
+    const days = Math.max(1, parseInt(daysInput.value) || 0);
+    const basket = Math.max(1, parseFloat(basketInput.value) || 0);
+
+    const totalOrders = orders * days;
+    const totalMinutes = totalOrders * TIME_PER_ORDER_MINUTES;
+    const totalHours = totalMinutes / 60;
+    const monthlyCost = totalHours * COUT_TOTAL_HEURE;
+    const annualCost = monthlyCost * 12;
+
+    // Lost revenue
+    const lostOrders = Math.round(totalOrders * LOST_RATE);
+    const lostRevMonth = lostOrders * basket;
+    const lostRevYear = lostRevMonth * 12;
+
+    // Upsell with ELI
+    const upsellPerOrder = basket * UPSELL_RATE;
+    const upsellMonth = totalOrders * upsellPerOrder;
+    const upsellYear = upsellMonth * 12;
+
+    // Update UI
+    document.getElementById('totalOrders').textContent = fmt(totalOrders);
+    document.getElementById('totalMinutes').textContent = fmt(totalMinutes);
+    document.getElementById('totalHours').textContent = fmt(totalHours, 1) + 'h';
+
+    document.getElementById('monthlyCost').innerHTML = fmt(monthlyCost, 0) + ' <span>€/mois</span>';
+    document.getElementById('costDetail').textContent =
+      `${fmt(totalHours,1)}h × ${fmt(COUT_TOTAL_HEURE,2)} €/h chargé`;
+
+    document.getElementById('brut').textContent = fmt(COUT_BRUT, 2) + ' €/h';
+    document.getElementById('charges').textContent = '+' + fmt(COUT_CHARGES, 2) + ' €/h';
+    document.getElementById('conges').textContent = '+' + fmt(COUT_CONGES, 2) + ' €/h';
+    document.getElementById('coutHeure').textContent = fmt(COUT_TOTAL_HEURE, 2) + ' €/h';
+    document.getElementById('annualCost').textContent = fmt(annualCost, 0) + ' €/an';
+
+    // Lost revenue UI
+    document.getElementById('lostOrders').textContent = fmt(lostOrders);
+    document.getElementById('lostRevMonth').textContent = fmt(lostRevMonth, 0) + ' €';
+    document.getElementById('lostRevYear').textContent = fmt(lostRevYear, 0) + ' €';
+
+    // Upsell UI
+    document.getElementById('upsellMonth').textContent = '+' + fmt(upsellMonth, 0) + ' €';
+    document.getElementById('upsellPerOrder').textContent = '+' + fmt(upsellPerOrder, 2) + ' €';
+    document.getElementById('upsellYear').textContent = '+' + fmt(upsellYear, 0) + ' €';
+  }
+
+  ordersInput.addEventListener('input', calculate);
+  daysInput.addEventListener('input', calculate);
+  basketInput.addEventListener('input', calculate);
+
+  // Initial calc
+  calculate();
+</script>
+</body>
+</html>
